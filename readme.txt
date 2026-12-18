@@ -5,7 +5,7 @@ Tags: LSX theme, woocommerce, product
 Requires at least: 5.3
 Tested up to: 5.5
 Requires PHP: 7.2
-Stable tag: 1.0.0
+Stable tag: 1.1.1
 License: GPLv3
 
 Ideal for selling digital subscriptions that run on a monthly billing cycle. Downloadable files are permanently available for the months when your subscriber's account was active. 
@@ -44,6 +44,14 @@ Yes you can! Join in on our [GitHub repository](https://github.com/lightspeeddev
 1. The Settings 
 
 == Changelog ==
+
+= 1.1.1 =
+* Security: Updated composer/installers to 2.4.0 (GHSA-cq4x-wmwc-7frq).
+* CI: Modernized the GitHub Actions workflows.
+
+= 1.1.0 =
+* Fix: Future-dated files are no longer visible to subscribers before the file's release date.
+* Fix: Files assigned to a billing period that predates a subscriber's sign-up date are no longer shown to that subscriber. Access is now granted only when the file's release date falls within the subscriber's active subscription period.
 
 = 1.0.0 =
 * Initial Release

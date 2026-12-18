@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce Subscription Date Based Downloads
  * Plugin URI:  https://www.lsdev.biz/
  * Description: Allows you to set a custom date for a downloadable file for WooCommerce.
- * Version:     1.0.0
+ * Version:     1.1.1
  * Author:      LightSpeed
  * Author URI:  https://www.lsdev.biz/
  * License:     GPL3
@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
 define( 'WC_PDD_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WC_PDD_CORE', __FILE__ );
 define( 'WC_PDD_URL', plugin_dir_url( __FILE__ ) );
-define( 'WC_PDD_VER', '1.0.0' );
+define( 'WC_PDD_VER', '1.1.1' );
 
 require_once( WC_PDD_PATH . 'classes/class-product-download-dates.php' );
 $wc_product_download_dates = new \woocommerce\Product_Download_Dates();
