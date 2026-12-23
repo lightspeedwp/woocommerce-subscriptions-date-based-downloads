@@ -43,7 +43,8 @@ function add_filter() {}
 function apply_filters( $hook, $value ) { return $value; }
 function get_post_meta( $id, $key ) { return $GLOBALS['meta'][ $id ][ $key ] ?? ''; }
 function wp_get_post_parent_id( $id ) { return 31 === $id ? 30 : 0; }
-function get_current_user_id() { return 1; }
+$user_id = 1;
+function get_current_user_id() { return $GLOBALS['user_id']; }
 function WC() { return (object) array( 'customer' => null ); }
 function wcs_get_subscription( $id ) { return $GLOBALS['subscriptions'][ $id ] ?? false; }
 function wcs_get_subscriptions() { return $GLOBALS['subscriptions']; }
@@ -88,6 +89,11 @@ check( 'products without filtering are left alone, also with the same file name'
 $subscriptions = array();
 check( 'also without a subscription', array( 'map' ), account( array( array( 40, 'map' ) ) ) );
 check( 'a filtered product without a subscription shows nothing', array(), account( array( array( 20, 'recent' ) ) ) );
+
+$subscriptions = array( 1 => new Subscription( 1, array( $plan ), day( '-24 months' ), day( '-12 months' ) ) );
+$user_id       = 0;
+check( 'without a customer the subscriptions of others do not count', array(), account( $all ) );
+$user_id       = 1;
 
 $subscriptions = array( 1 => new Subscription( 1, array( $variation ), day( '-24 months' ), day( '-12 months' ) ) );
 check( 'a variation uses its own dates', array( 'first', 'undated' ), account( array_map( fn( $name ) => array( 31, $name ), $files ) ) );

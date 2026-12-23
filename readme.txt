@@ -49,6 +49,7 @@ Yes you can! Join in on our [GitHub repository](https://github.com/lightspeeddev
 * Fix: Downloads of products without date filtering were hidden on the Downloads page of the account. They are shown again.
 * Fix: A subscription without an end date stopped the Downloads page with an error on PHP 8.3 and later. It now counts as running until today, or until a year after its start when that is later.
 * Fix: Dates of one subscription were also used for the next one in the same request, such as a batch of emails.
+* Fix: Without a signed-in customer, the subscriptions of other customers were used.
 * Fix: Files of variations were compared with the dates of the parent product.
 * Fix: A file without an entry in the list of dates is treated as a file without a date.
 * Fix: Do not fail when a product of a subscription no longer exists.

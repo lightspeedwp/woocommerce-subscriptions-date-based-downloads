@@ -310,12 +310,17 @@ class Product_Downloads_Frontend {
 				$my_subscriptions[ $item_id ] = $subscription;
 			}
 		} else {
-			$subscription_args = array(
-				'subscriptions_per_page' => 100,
-				'paged'                  => 1,
-				'customer_id'            => WC()->customer ? WC()->customer->get_id() : get_current_user_id(),
-			);
-			$my_subscriptions = wcs_get_subscriptions( $subscription_args );
+			$customer_id = WC()->customer ? WC()->customer->get_id() : get_current_user_id();
+
+			// Without a customer the query would return the subscriptions of everybody.
+			if ( $customer_id ) {
+				$subscription_args = array(
+					'subscriptions_per_page' => 100,
+					'paged'                  => 1,
+					'customer_id'            => $customer_id,
+				);
+				$my_subscriptions = wcs_get_subscriptions( $subscription_args );
+			}
 		}
 
 		if ( ! empty( $my_subscriptions ) ) {
