@@ -34,7 +34,6 @@ var WC_PDD = {
         });
 
         counter = 0;
-		console.log( wc_pdd_edit_params );
 		if ( undefined !== wc_pdd_edit_params.file_dates_end.split ) {
 			var file_dates_end = wc_pdd_edit_params.file_dates_end.split(',');
 			jQuery( selector ).find( '.file_url' ).each( function() {

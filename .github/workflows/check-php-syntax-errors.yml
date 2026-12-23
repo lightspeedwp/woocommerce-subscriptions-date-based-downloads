@@ -24,3 +24,5 @@ jobs:
       run: |
         set -o pipefail
         find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -r -n1 php -l
+    - name: Run the tests
+      run: php tests/run.php

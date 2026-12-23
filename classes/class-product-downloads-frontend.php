@@ -32,17 +32,17 @@ class Product_Downloads_Frontend {
 	/*
 	 * Holds the downloadable files from the actual product.
 	 */
-	protected $downloadable_files = false;
+	protected $downloadable_files = array();
 
 	/*
 	 * Holds the downloadable files dates.
 	 */
-	protected $file_dates = false;
+	protected $file_dates = array();
 
 	/*
 	 * Holds the downloadable files dates.
 	 */
-	protected $file_end_dates = false;
+	protected $file_end_dates = array();
 
 	/*
 	 * Holds the array of the customers orders
@@ -57,12 +57,17 @@ class Product_Downloads_Frontend {
 	/*
 	 * Holds the array of subscription intervals by product ID
 	 */
-	protected $subscription_intervals = false;
+	protected $subscription_intervals = array();
 
 	/*
 	 * Holds the keys for the downloads we need to unset
 	 */
 	protected $unset_array = false;
+
+	/*
+	 * Holds the ID of the product that is being sorted
+	 */
+	protected $current_product_id = false;
 
 	/**
 	 * Initialize and setup the retailer add/edit screen.
@@ -146,7 +151,7 @@ class Product_Downloads_Frontend {
 		if ( class_exists( 'WC_Subscriptions' ) && ! empty( $downloads ) ) {
 
 			$this->index_valid_subscription_dates();
-			$unset_array = false;
+			$unset_array = array();
 
 			foreach ( $downloads as $download_key => $download ) {
 
@@ -171,11 +176,11 @@ class Product_Downloads_Frontend {
 	function sort_downloads($a, $b)
 	{
 
-		$a_index = array_search ( $a , $this->downloadable_files[ $this->current_product_id ] );
+		$a_index = array_search( $a, $this->downloadable_files[ $this->current_product_id ] ?? array(), true );
 		if ( '' === $a_index || false === $a_index ) {
 			$a_index = 0;
 		}
-		$b_index = array_search ( $b , $this->downloadable_files[ $this->current_product_id ] );
+		$b_index = array_search( $b, $this->downloadable_files[ $this->current_product_id ] ?? array(), true );
 		if ( '' === $b_index || false === $b_index ) {
 			$b_index = 0;
 		}
@@ -259,7 +264,7 @@ class Product_Downloads_Frontend {
 
 			$this->index_valid_subscription_dates( $order->get_id() );
 
-			$unset_array = false;
+			$unset_array = array();
 
 			foreach ( $downloads as $download_key => $download ) {
 
@@ -294,6 +299,10 @@ class Product_Downloads_Frontend {
 
 	private function index_valid_subscription_dates( $item_id = false ) {
 
+		// Start clean. The dates of an earlier subscription, maybe of another customer, must not count.
+		$this->subscription_intervals = array();
+		$my_subscriptions             = array();
+
 		if ( false !== $item_id ) {
 			$subscription = wcs_get_subscription( $item_id );
 			if ( false !== $subscription && '' !== $subscription ) {
@@ -303,7 +312,7 @@ class Product_Downloads_Frontend {
 			$subscription_args = array(
 				'subscriptions_per_page' => 100,
 				'paged'                  => 1,
-				'customer_id'            => WC()->customer->get_id(),
+				'customer_id'            => WC()->customer ? WC()->customer->get_id() : get_current_user_id(),
 			);
 			$my_subscriptions = wcs_get_subscriptions( $subscription_args );
 		}
@@ -331,15 +340,14 @@ class Product_Downloads_Frontend {
 
 						if ( $item instanceof \WC_Order_Item_Product ) {
 
-							$product       = $item->get_product();
-							$enable_filter = get_post_meta( $item->get_product_id(), '_enable_subscription_download_filtering', true );
+							$product = $item->get_product();
 
 							// Only check the download if the filter is enabled, and the product is a Downloadable Subscription.
-							if ( 'yes' === $enable_filter && $product->is_downloadable() && $product->is_type( array(
+							if ( $product && $this->is_filter_enabled( $product->get_id() ) && $product->is_downloadable() && $product->is_type( array(
 									'subscription_variation',
 									'subscription',
 							) ) ) {
-								$product_ids[] = $item->get_product_id();
+								$product_ids[] = $product->get_id();
 								$this->index_downloads( $product );
 								$this->index_dates( $product );
 							}
@@ -347,18 +355,17 @@ class Product_Downloads_Frontend {
 					}
 
 					if ( ! empty( $product_ids ) ) {
-						$date_start = $subscription->get_date( 'date_created' );
-						$date_start_obj = new \WC_DateTime();
-						$date_start_obj->modify( $date_start );
+						$date_start_obj = new \WC_DateTime( $subscription->get_date( 'date_created' ) );
 
+						// This is 0 for a subscription without an end date.
 						$date_end = $subscription->get_date( 'end' );
-						$date_end_obj = new \WC_DateTime();
-						$date_end_obj->modify( $date_end );
 
 						foreach ( $product_ids as $pid ) {
-							if ( '' === $date_end || false === $date_end ) {
-								$this->subscription_intervals[ $pid ][] = $this->generate_range_from_date( $date_start, $interval, $period );
+							if ( empty( $date_end ) ) {
+								$this->subscription_intervals[ $pid ][] = $this->generate_range_from_date( $date_start_obj, $interval, $period );
 							} else {
+								$date_end_obj = new \WC_DateTime( $date_end );
+
 								$this->subscription_intervals[ $pid ][] = array( 'start' => $date_start_obj, 'end' => $date_end_obj );
 							}
 						}
@@ -370,9 +377,9 @@ class Product_Downloads_Frontend {
 	}
 
 	/**
-	 * Returns a start and end date for the completed order.
+	 * Returns a start and end date for a subscription without an end date. It is still running, so
+	 * the range ends today, or a year after the start when that is later.
 	 * @param $start_date object \WC_DateTime
-	 * @param $end_date object \WC_DateTime
 	 * @param $interval string
 	 * @param $period string
 	 *
@@ -383,6 +390,7 @@ class Product_Downloads_Frontend {
 		$return['start'] = $start_date;
 		$end_date = clone $start_date;
 		$end_date->modify( '+1 year' );
+		$end_date = max( $end_date, new \WC_DateTime() );
 		$return['end'] = $end_date;
 		return $return;
 	}
@@ -458,6 +466,11 @@ class Product_Downloads_Frontend {
 	private function has_valid_date( $download = false, $filename = false ) {
 		$return = false;
 
+		// Leave the downloads of products without date filtering alone.
+		if ( ! $this->is_filter_enabled( $download['product_id'] ) ) {
+			return true;
+		}
+
 		if ( false === $filename ) {
 			if ( is_array( $download['file'] ) ) {
 				$filename = $download['file']['name'];
@@ -489,11 +502,11 @@ class Product_Downloads_Frontend {
 		}
 		$file_end_date->modify( '23:59:59' );
 
-		// Never expose a file before its release date has passed.  
-        $now = new \WC_DateTime();  
-        if ( strtotime( $file_date_formatted ) > $now->getTimestamp() ) {  
-            return false;  
-        }
+		// Never expose a file before its release date has passed.
+		$now = new \WC_DateTime();
+		if ( strtotime( $file_date_formatted ) > $now->getTimestamp() ) {
+			return false;
+		}
 
 		if ( false !== $file_date &&
 			is_array( $this->subscription_intervals ) &&
@@ -511,6 +524,20 @@ class Product_Downloads_Frontend {
 	}
 
 	/**
+	 * Is the download date filter switched on for a product, or for the product of a variation?
+	 *
+	 * @param $product_id int
+	 * @return boolean
+	 */
+	private function is_filter_enabled( $product_id ) {
+		if ( 'yes' === get_post_meta( $product_id, '_enable_subscription_download_filtering', true ) ) {
+			return true;
+		}
+		$parent_id = wp_get_post_parent_id( $product_id );
+		return $parent_id && 'yes' === get_post_meta( $parent_id, '_enable_subscription_download_filtering', true );
+	}
+
+	/**
 	 * Remove Duplicate Downloads
 	 * @param $downloads
 	 * @return array
@@ -524,6 +551,10 @@ class Product_Downloads_Frontend {
 					$did = $download['download_name'];
 				} else {
 					$did = $download['name'];
+				}
+				// Two products without date filtering can have files with the same name.
+				if ( isset( $download['product_id'] ) && ! $this->is_filter_enabled( $download['product_id'] ) ) {
+					$did = $download['product_id'] . '|' . $did;
 				}
 				$download_sorter[ $did ] = $download_index;
 			}
@@ -559,7 +590,7 @@ class Product_Downloads_Frontend {
 				isset( $this->file_dates[ $key ] ) &&
 				is_array( $this->file_dates[ $key ] ) ) {
 
-				$return = $this->file_dates[ $key ][ $index ];
+				$return = $this->file_dates[ $key ][ $index ] ?? '';
 			}
 		}
 		return $return;
@@ -587,7 +618,7 @@ class Product_Downloads_Frontend {
 			     isset( $this->file_end_dates[ $key ] ) &&
 			     is_array( $this->file_end_dates[ $key ] ) ) {
 
-				$return = $this->file_end_dates[ $key ][ $index ];
+				$return = $this->file_end_dates[ $key ][ $index ] ?? '';
 			}
 		}
 		return $return;
