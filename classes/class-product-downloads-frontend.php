@@ -396,7 +396,10 @@ class Product_Downloads_Frontend {
 		$return['start'] = $start_date;
 		$end_date = clone $start_date;
 		$end_date->modify( '+1 year' );
-		$end_date = max( $end_date, new \WC_DateTime() );
+		// The whole day, because a file date counts until the end of its day.
+		$today = new \WC_DateTime();
+		$today->modify( '23:59:59' );
+		$end_date = max( $end_date, $today );
 		$return['end'] = $end_date;
 		return $return;
 	}
@@ -560,7 +563,9 @@ class Product_Downloads_Frontend {
 				}
 				// Two products without date filtering can have files with the same name.
 				if ( isset( $download['product_id'] ) && ! $this->is_filter_enabled( $download['product_id'] ) ) {
-					$did = $download['product_id'] . '|' . $did;
+					$did = 'product-' . $download['product_id'] . '|' . $did;
+				} else {
+					$did = 'filtered|' . $did;
 				}
 				$download_sorter[ $did ] = $download_index;
 			}

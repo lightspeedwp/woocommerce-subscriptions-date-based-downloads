@@ -5,7 +5,7 @@ Tags: LSX theme, woocommerce, product
 Requires at least: 5.3
 Tested up to: 5.5
 Requires PHP: 7.2
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv3
 
 Ideal for selling digital subscriptions that run on a monthly billing cycle. Downloadable files are permanently available for the months when your subscriber's account was active. 
@@ -44,6 +44,11 @@ Yes you can! Join in on our [GitHub repository](https://github.com/lightspeeddev
 1. The Settings 
 
 == Changelog ==
+
+= 1.1.3 =
+* Fix: Dates of variations were not saved with "Save changes" on the Variations tab since 1.1.2.
+* Fix: With a subscription without an end date, a file released today was only shown from tomorrow.
+* Fix: Two files whose product and file name looked alike could be taken for the same file.
 
 = 1.1.2 =
 * Fix: Downloads of products without date filtering were hidden on the Downloads page of the account. They are shown again.

@@ -116,5 +116,26 @@ $meta[30] = array( '_enable_subscription_download_filtering' => 'no' );
 $meta[31]['_enable_subscription_download_filtering'] = 'yes';
 check( 'a variation with its own switch is filtered in orders and emails', array( 'first', 'undated' ), array_column( $frontend->get_item_downloadable_products( $items, $variation, $subscriptions[2] ), 'name' ) );
 
+$meta[20]['_wc_file_dates']     = day( 'now' );
+$meta[20]['_wc_file_dates_end'] = '';
+$subscriptions = array( 1 => new Subscription( 1, array( $plan ), day( '-24 months' ), 0 ) );
+check( 'a file released today is shown today', array( 'old' ), account( array( array( 20, 'old' ) ) ) );
+$plan->product->files = array( '40|map' );
+check( 'names that look alike stay apart', array( 'map', '40|map' ), account( array( array( 40, 'map' ), array( 20, '40|map' ) ) ) );
+
+function add_action() {}
+function sanitize_key( $value ) { return $value; }
+function wc_clean( $value ) { return $value; }
+function wp_verify_nonce( $nonce, $action ) { return $nonce === $action; }
+function update_post_meta( $id, $key, $value ) { $GLOBALS['meta'][ $id ][ $key ] = $value; }
+require dirname( __DIR__ ) . '/classes/class-product-downloads-edit.php';
+$edit = ( new ReflectionClass( 'woocommerce\Product_Downloads_Edit' ) )->newInstanceWithoutConstructor();
+foreach ( array( 'wrong' => null, 'save-variations' => '2026-05-01' ) as $nonce => $expected ) {
+	$meta[60] = array();
+	$_POST    = array( 'security' => $nonce, '_wc_variation_file_dates' => array( 60 => array( '2026-05-01' ) ) );
+	$edit->save_variation_meta( 60, 0 );
+	check( 'variation dates with nonce ' . $nonce, $expected, $meta[60]['_wc_variation_file_dates'] ?? null );
+}
+
 echo $failed ? "\n$failed failed\n" : "\nAll passed\n";
 exit( $failed ? 1 : 0 );

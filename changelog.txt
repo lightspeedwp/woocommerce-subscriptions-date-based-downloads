@@ -1,5 +1,10 @@
 ## Change log
 
+### 1.1.3
+* Fix: Dates of variations were not saved with "Save changes" on the Variations tab since 1.1.2.
+* Fix: With a subscription without an end date, a file released today was only shown from tomorrow.
+* Fix: Two files whose product and file name looked alike could be taken for the same file.
+
 ### 1.1.2
 * Fix: Downloads of products without date filtering were hidden on the Downloads page of the account. They are shown again.
 * Fix: A subscription without an end date stopped the Downloads page with an error on PHP 8.3 and later. It now counts as running until today, or until a year after its start when that is later.

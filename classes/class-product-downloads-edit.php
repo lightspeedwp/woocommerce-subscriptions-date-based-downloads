@@ -114,11 +114,22 @@ class Product_Downloads_Edit {
 	}
 
 	/**
+	 * Is this a variation save that WooCommerce allowed? "Save changes" on the Variations tab sends
+	 * another nonce than the Update button of the product.
+	 *
+	 * @return bool
+	 */
+	private function is_variation_save() {
+		return ( isset( $_POST['woocommerce_meta_nonce'] ) && wp_verify_nonce( sanitize_key( $_POST['woocommerce_meta_nonce'] ), 'woocommerce_save_data' ) )
+			|| ( isset( $_POST['security'] ) && wp_verify_nonce( sanitize_key( $_POST['security'] ), 'save-variations' ) );
+	}
+
+	/**
 	 * Enqueue the admin scripts for adding in the date field.
 	 */
 	function save_variation_meta( $variation_id, $i ) {
 
-		if ( ! ( isset( $_POST['woocommerce_meta_nonce'] ) && wp_verify_nonce( sanitize_key( $_POST['woocommerce_meta_nonce'] ), 'woocommerce_save_data' ) ) ) {
+		if ( ! $this->is_variation_save() ) {
 			return false;
 		}
 
@@ -163,7 +174,7 @@ class Product_Downloads_Edit {
 	 */
 	function save_variation_settings_fields( $post_id ) {
 
-		if ( ! ( isset( $_POST['woocommerce_meta_nonce'] ) && wp_verify_nonce( sanitize_key( $_POST['woocommerce_meta_nonce'] ), 'woocommerce_save_data' ) ) ) {
+		if ( ! $this->is_variation_save() ) {
 			return false;
 		}
 
