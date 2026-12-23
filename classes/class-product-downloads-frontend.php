@@ -263,13 +263,14 @@ class Product_Downloads_Frontend {
 		//if ( class_exists( 'WC_Subscriptions' ) && ! empty( $downloads ) ) {
 
 			$this->index_valid_subscription_dates( $order->get_id() );
+			$product_id = $item->get_variation_id() ? $item->get_variation_id() : $item->get_product_id();
 
 			$unset_array = array();
 
 			foreach ( $downloads as $download_key => $download ) {
 
 				if ( ! isset( $download['product_id'] ) ) {
-					$download['product_id'] = $item->get_product_id();
+					$download['product_id'] = $product_id;
 				}
 
 				// Check if the download has a completed order or not for the date of the current file.
@@ -286,7 +287,7 @@ class Product_Downloads_Frontend {
 			}
 		//}
 		$downloads = $this->remove_duplicate_downloads( $downloads );
-		$downloads = $this->sort_downloadable_products( $downloads, $item->get_product_id() );
+		$downloads = $this->sort_downloadable_products( $downloads, $product_id );
 		return $downloads;
 	}
 

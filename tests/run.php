@@ -26,6 +26,7 @@ class Product {
 class WC_Order_Item_Product {
 	public function __construct( public $product, public $parent = 0 ) {}
 	public function get_product() { return $this->product; }
+	public function get_variation_id() { return $this->parent ? $this->product->id : 0; }
 	public function get_product_id() { return $this->parent ? $this->parent : $this->product->id; }
 }
 class Subscription {
@@ -103,6 +104,11 @@ $frontend = new woocommerce\Product_Downloads_Frontend();
 $items    = array_map( fn( $name ) => array( 'name' => $name, 'file' => $name ), $files );
 $frontend->get_item_downloadable_products( $items, $plan, $subscriptions[1] );
 check( 'the dates of an earlier subscription do not count', array( 'first', 'undated' ), array_column( $frontend->get_item_downloadable_products( $items, $plan, $subscriptions[2] ), 'name' ) );
+
+$subscriptions[2] = new Subscription( 2, array( $variation ), day( '-24 months' ), day( '-12 months' ) );
+$meta[30] = array( '_enable_subscription_download_filtering' => 'no' );
+$meta[31]['_enable_subscription_download_filtering'] = 'yes';
+check( 'a variation with its own switch is filtered in orders and emails', array( 'first', 'undated' ), array_column( $frontend->get_item_downloadable_products( $items, $variation, $subscriptions[2] ), 'name' ) );
 
 echo $failed ? "\n$failed failed\n" : "\nAll passed\n";
 exit( $failed ? 1 : 0 );
